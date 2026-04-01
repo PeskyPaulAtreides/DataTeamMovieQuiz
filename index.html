@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Top 100 Movies — How many have you seen?</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f4f0; color: #1a1a1a; min-height: 100vh; }
+
+  .gate { position: fixed; inset: 0; background: #1A237E; display: flex; align-items: center; justify-content: center; z-index: 999; }
+  .gate-box { background: #fff; border-radius: 16px; padding: 2.5rem 2rem; width: 100%; max-width: 360px; text-align: center; }
+  .gate-box h2 { font-size: 20px; margin-bottom: 0.4rem; color: #1A237E; }
+  .gate-box p { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+  .gate-box input { width: 100%; padding: 10px 14px; font-size: 15px; border: 0.5px solid #ccc; border-radius: 8px; font-family: Arial, sans-serif; margin-bottom: 0.75rem; text-align: center; letter-spacing: 0.05em; }
+  .gate-box input:focus { outline: none; border-color: #1A237E; box-shadow: 0 0 0 2px rgba(26,35,126,0.12); }
+  .gate-error { font-size: 13px; color: #c62828; margin-bottom: 0.75rem; min-height: 18px; }
+  .gate-btn { width: 100%; padding: 12px; background: #1A237E; color: #fff; font-size: 15px; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; font-family: Arial, sans-serif; }
+  .gate-btn:hover { background: #283593; }
+
+  .hero { background: #1A237E; color: #fff; padding: 2.5rem 1.5rem 2rem; text-align: center; }
+  .hero h1 { font-size: 26px; font-weight: 700; margin-bottom: 0.4rem; }
+  .hero p { font-size: 15px; opacity: 0.8; }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+  .name-card { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+  .name-card label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: #444; }
+  .name-row { display: flex; gap: 8px; }
+  .name-card input { flex: 1; padding: 9px 12px; font-size: 15px; border: 0.5px solid #ccc; border-radius: 8px; font-family: Arial, sans-serif; }
+  .name-card input:focus { outline: none; border-color: #1A237E; box-shadow: 0 0 0 2px rgba(26,35,126,0.12); }
+  .load-btn { padding: 9px 16px; background: transparent; border: 0.5px solid #1A237E; color: #1A237E; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: Arial, sans-serif; white-space: nowrap; }
+  .load-btn:hover { background: #E8EAF6; }
+  .restore-msg { font-size: 13px; color: #2e7d32; margin-top: 8px; min-height: 18px; }
+
+  .progress-bar-wrap { background: #e0e0e0; border-radius: 99px; height: 8px; margin-bottom: 0.4rem; }
+  .progress-bar { height: 8px; border-radius: 99px; background: #1A237E; transition: width 0.3s; width: 0%; }
+  .progress-label { font-size: 13px; color: #666; margin-bottom: 1.5rem; }
+
+  .score-bar { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+  .score-big { font-size: 42px; font-weight: 700; color: #1A237E; line-height: 1; }
+  .score-detail { font-size: 13px; color: #666; margin-top: 4px; }
+
+  .genre-section { margin-bottom: 1.5rem; }
+  .genre-header { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #888; padding: 0.5rem 0 0.4rem; border-bottom: 0.5px solid #e0e0e0; margin-bottom: 0.5rem; }
+
+  .movie-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; cursor: pointer; transition: background 0.12s; user-select: none; }
+  .movie-item:hover { background: #f0f0f0; }
+  .movie-item.checked { background: #E8EAF6; }
+  .checkbox { width: 20px; height: 20px; border: 1.5px solid #bbb; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.12s; }
+  .movie-item.checked .checkbox { background: #1A237E; border-color: #1A237E; }
+  .checkmark { width: 11px; height: 8px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translateY(-1px); display: none; }
+  .movie-item.checked .checkmark { display: block; }
+  .movie-title { font-size: 14px; flex: 1; color: #1a1a1a; }
+  .movie-meta { font-size: 12px; color: #888; flex-shrink: 0; }
+  .series-tag { font-size: 11px; background: #E8EAF6; color: #3C3489; padding: 1px 6px; border-radius: 99px; margin-left: 6px; }
+
+  .submit-btn { width: 100%; padding: 14px; background: #1A237E; color: #fff; font-size: 16px; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; font-family: Arial, sans-serif; transition: background 0.15s; }
+  .submit-btn:hover { background: #283593; }
+  .submit-btn:disabled { background: #9fa8da; cursor: not-allowed; }
+
+  .result-card { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 2rem 1.5rem; text-align: center; margin-bottom: 1.5rem; display: none; }
+  .result-card h2 { font-size: 22px; margin-bottom: 0.5rem; }
+  .result-score { font-size: 56px; font-weight: 700; color: #1A237E; line-height: 1.1; }
+  .result-label { font-size: 15px; color: #666; margin-bottom: 1rem; }
+  .result-verdict { font-size: 16px; font-weight: 500; margin-bottom: 1.5rem; }
+  .copy-btn { padding: 10px 20px; background: transparent; border: 1.5px solid #1A237E; color: #1A237E; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: Arial, sans-serif; }
+  .copy-btn:hover { background: #E8EAF6; }
+
+  .leaderboard { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+  .leaderboard h3 { font-size: 16px; font-weight: 700; margin-bottom: 1rem; }
+  .lb-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 0.5px solid #f0f0f0; }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row.highlight { background: #E8EAF6; border-radius: 6px; padding-left: 6px; padding-right: 6px; }
+  .lb-rank { font-size: 13px; font-weight: 700; color: #888; min-width: 24px; }
+  .lb-rank.gold { color: #c49c00; }
+  .lb-rank.silver { color: #888; }
+  .lb-rank.bronze { color: #a0522d; }
+  .lb-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .lb-score { font-size: 14px; font-weight: 700; color: #1A237E; }
+  .lb-bar-wrap { width: 100px; background: #eee; border-radius: 99px; height: 6px; }
+  .lb-bar { height: 6px; border-radius: 99px; background: #1A237E; }
+  .lb-loading { font-size: 13px; color: #888; padding: 0.5rem 0; }
+
+  .status-msg { font-size: 13px; color: #666; text-align: center; margin-top: 0.75rem; min-height: 20px; }
+
+  @media (max-width: 500px) {
+    .hero h1 { font-size: 20px; }
+    .score-big { font-size: 32px; }
+    .lb-bar-wrap { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <h2>Top 100 Movies Quiz</h2>
+    <p>Enter the password to access the quiz</p>
+    <input type="password" id="gate-input" placeholder="Password" onkeydown="if(event.key==='Enter')checkPassword()" />
+    <div class="gate-error" id="gate-error"></div>
+    <button class="gate-btn" onclick="checkPassword()">Enter</button>
+  </div>
+</div>
+
+<div class="hero">
+  <h1>Top 100 Movies — How many have you seen?</h1>
+  <p>Check off every film you've watched. Series count as one entry.</p>
+</div>
+
+<div class="container">
+
+  <div class="name-card">
+    <label for="name-input">Your name</label>
+    <div class="name-row">
+      <input type="text" id="name-input" placeholder="e.g. Sarah — use the same name each visit" maxlength="40" />
+      <button class="load-btn" onclick="loadProgress()">Load my progress</button>
+    </div>
+    <div class="restore-msg" id="restore-msg"></div>
+  </div>
+
+  <div class="leaderboard" id="leaderboard">
+    <h3>Leaderboard</h3>
+    <div id="lb-rows"><div class="lb-loading">Loading scores...</div></div>
+  </div>
+
+  <div class="progress-bar-wrap"><div class="progress-bar" id="prog-bar"></div></div>
+  <div class="progress-label" id="prog-label">0 of 100 checked</div>
+
+  <div class="score-bar">
+    <div class="score-big" id="live-score">0</div>
+    <div>
+      <div style="font-size:15px;font-weight:500;">movies seen</div>
+      <div class="score-detail" id="live-pct">0% of the list</div>
+    </div>
+  </div>
+
+  <div id="movie-list"></div>
+
+  <div class="result-card" id="result-card">
+    <h2 id="result-name">Your result</h2>
+    <div class="result-score" id="result-score">0</div>
+    <div class="result-label">out of 100</div>
+    <div class="result-verdict" id="result-verdict"></div>
+    <button class="copy-btn" onclick="copyResult()">Copy result to share</button>
+  </div>
+
+  <button class="submit-btn" id="submit-btn" onclick="submitScore()">Submit my score</button>
+  <div class="status-msg" id="status-msg"></div>
+
+</div>
+
+<script>
+const BIN_ID = '69cc7fd4856a682189ea24a3';
+const API_KEY = '$2a$10$rlpgT5IkOv4pzQjqQ8P4BOWWSBdtTuuAAT4WMPusqOIik0dmMCyli';
+const PASSWORD = 'AllYourBaseAreBelongToData';
+const API = 'https://api.jsonbin.io/v3/b/' + BIN_ID;
+
+const movies = [
+  {t:"The Godfather",y:1972,g:"Crime",s:false},
+  {t:"The Shawshank Redemption",y:1994,g:"Drama",s:false},
+  {t:"Schindler's List",y:1993,g:"Drama",s:false},
+  {t:"Pulp Fiction",y:1994,g:"Crime",s:false},
+  {t:"The Dark Knight Trilogy",y:2005,g:"Action",s:true},
+  {t:"2001: A Space Odyssey",y:1968,g:"Sci-Fi",s:false},
+  {t:"Goodfellas",y:1990,g:"Crime",s:false},
+  {t:"The Lord of the Rings Trilogy",y:2001,g:"Fantasy",s:true},
+  {t:"Spirited Away",y:2001,g:"Animation",s:false},
+  {t:"Parasite",y:2019,g:"Thriller",s:false},
+  {t:"Forrest Gump",y:1994,g:"Drama",s:false},
+  {t:"No Country for Old Men",y:2007,g:"Thriller",s:false},
+  {t:"Inception",y:2010,g:"Sci-Fi",s:false},
+  {t:"Fight Club",y:1999,g:"Thriller",s:false},
+  {t:"The Matrix Trilogy",y:1999,g:"Sci-Fi",s:true},
+  {t:"Interstellar",y:2014,g:"Sci-Fi",s:false},
+  {t:"Saving Private Ryan",y:1998,g:"War",s:false},
+  {t:"Whiplash",y:2014,g:"Drama",s:false},
+  {t:"The Silence of the Lambs",y:1991,g:"Thriller",s:false},
+  {t:"Gladiator",y:2000,g:"Action",s:false},
+  {t:"Oldboy",y:2003,g:"Thriller",s:false},
+  {t:"City of God",y:2002,g:"Crime",s:false},
+  {t:"There Will Be Blood",y:2007,g:"Drama",s:false},
+  {t:"The Prestige",y:2006,g:"Thriller",s:false},
+  {t:"Apocalypse Now",y:1979,g:"War",s:false},
+  {t:"Blade Runner",y:1982,g:"Sci-Fi",s:false},
+  {t:"Back to the Future",y:1985,g:"Sci-Fi",s:false},
+  {t:"Jurassic Park",y:1993,g:"Adventure",s:false},
+  {t:"The Truman Show",y:1998,g:"Drama",s:false},
+  {t:"Eternal Sunshine of the Spotless Mind",y:2004,g:"Romance",s:false},
+  {t:"Mulholland Drive",y:2001,g:"Thriller",s:false},
+  {t:"Memento",y:2000,g:"Thriller",s:false},
+  {t:"A Beautiful Mind",y:2001,g:"Drama",s:false},
+  {t:"La La Land",y:2016,g:"Musical",s:false},
+  {t:"Mad Max: Fury Road",y:2015,g:"Action",s:false},
+  {t:"The Wolf of Wall Street",y:2013,g:"Biography",s:false},
+  {t:"12 Years a Slave",y:2013,g:"Drama",s:false},
+  {t:"Up",y:2009,g:"Animation",s:false},
+  {t:"Toy Story Trilogy",y:1995,g:"Animation",s:true},
+  {t:"WALL-E",y:2008,g:"Animation",s:false},
+  {t:"Finding Nemo",y:2003,g:"Animation",s:false},
+  {t:"The Lion King",y:1994,g:"Animation",s:false},
+  {t:"Seven",y:1995,g:"Crime",s:false},
+  {t:"Heat",y:1995,g:"Crime",s:false},
+  {t:"The Departed",y:2006,g:"Crime",s:false},
+  {t:"Braveheart",y:1995,g:"War",s:false},
+  {t:"Titanic",y:1997,g:"Romance",s:false},
+  {t:"American History X",y:1998,g:"Drama",s:false},
+  {t:"The Sixth Sense",y:1999,g:"Thriller",s:false},
+  {t:"Almost Famous",y:2000,g:"Drama",s:false},
+  {t:"Children of Men",y:2006,g:"Sci-Fi",s:false},
+  {t:"Pan's Labyrinth",y:2006,g:"Fantasy",s:false},
+  {t:"Requiem for a Dream",y:2000,g:"Drama",s:false},
+  {t:"American Beauty",y:1999,g:"Drama",s:false},
+  {t:"The Social Network",y:2010,g:"Drama",s:false},
+  {t:"Gone Girl",y:2014,g:"Thriller",s:false},
+  {t:"Prisoners",y:2013,g:"Thriller",s:false},
+  {t:"Zodiac",y:2007,g:"Crime",s:false},
+  {t:"Her",y:2013,g:"Sci-Fi",s:false},
+  {t:"Gravity",y:2013,g:"Sci-Fi",s:false},
+  {t:"The Revenant",y:2015,g:"Adventure",s:false},
+  {t:"Moonlight",y:2016,g:"Drama",s:false},
+  {t:"Get Out",y:2017,g:"Horror",s:false},
+  {t:"1917",y:2019,g:"War",s:false},
+  {t:"Joker",y:2019,g:"Drama",s:false},
+  {t:"Once Upon a Time in Hollywood",y:2019,g:"Drama",s:false},
+  {t:"Everything Everywhere All at Once",y:2022,g:"Sci-Fi",s:false},
+  {t:"The Banshees of Inisherin",y:2022,g:"Drama",s:false},
+  {t:"Oppenheimer",y:2023,g:"Biography",s:false},
+  {t:"Anatomy of a Fall",y:2023,g:"Thriller",s:false},
+  {t:"The Grand Budapest Hotel",y:2014,g:"Comedy",s:false},
+  {t:"Knives Out",y:2019,g:"Thriller",s:false},
+  {t:"Coco",y:2017,g:"Animation",s:false},
+  {t:"Spider-Man: Into the Spider-Verse",y:2018,g:"Animation",s:false},
+  {t:"Princess Mononoke",y:1997,g:"Fantasy",s:false},
+  {t:"My Neighbor Totoro",y:1988,g:"Animation",s:false},
+  {t:"Rear Window",y:1954,g:"Thriller",s:false},
+  {t:"Psycho",y:1960,g:"Horror",s:false},
+  {t:"Dr. Strangelove",y:1964,g:"Comedy",s:false},
+  {t:"Some Like It Hot",y:1959,g:"Comedy",s:false},
+  {t:"Singin' in the Rain",y:1952,g:"Musical",s:false},
+  {t:"On the Waterfront",y:1954,g:"Drama",s:false},
+  {t:"Vertigo",y:1958,g:"Thriller",s:false},
+  {t:"Casablanca",y:1942,g:"Romance",s:false},
+  {t:"Lawrence of Arabia",y:1962,g:"Adventure",s:false},
+  {t:"The Good, the Bad and the Ugly",y:1966,g:"Western",s:false},
+  {t:"Once Upon a Time in America",y:1984,g:"Crime",s:false},
+  {t:"Raging Bull",y:1980,g:"Drama",s:false},
+  {t:"Taxi Driver",y:1976,g:"Crime",s:false},
+  {t:"Network",y:1976,g:"Drama",s:false},
+  {t:"Dog Day Afternoon",y:1975,g:"Crime",s:false},
+  {t:"The Deer Hunter",y:1978,g:"War",s:false},
+  {t:"Alien / Aliens",y:1979,g:"Sci-Fi",s:true},
+  {t:"The Terminator / T2",y:1984,g:"Action",s:true},
+  {t:"Indiana Jones Series",y:1981,g:"Adventure",s:true},
+  {t:"Before Trilogy",y:1995,g:"Romance",s:true},
+  {t:"Three Colors Trilogy",y:1993,g:"Drama",s:true},
+  {t:"The Bourne Trilogy",y:2002,g:"Action",s:true},
+  {t:"A Separation",y:2011,g:"Drama",s:false},
+  {t:"The Hurt Locker",y:2008,g:"War",s:false},
+];
+
+const checked = new Set();
+let currentName = '';
+
+function checkPassword() {
+  const val = document.getElementById('gate-input').value;
+  if (val === PASSWORD) {
+    document.getElementById('gate').style.display = 'none';
+    fetchLeaderboard();
+  } else {
+    document.getElementById('gate-error').textContent = 'Incorrect password. Try again.';
+    document.getElementById('gate-input').value = '';
+  }
+}
+
+async function fetchLeaderboard() {
+  try {
+    const res = await fetch(API + '/latest', { headers: { 'X-Master-Key': API_KEY } });
+    const data = await res.json();
+    const scores = (data.record && data.record.scores) ? data.record.scores : [];
+    renderLeaderboard(scores);
+    return scores;
+  } catch(e) {
+    document.getElementById('lb-rows').innerHTML = '<div class="lb-loading">Could not load leaderboard.</div>';
+    return [];
+  }
+}
+
+function renderLeaderboard(scores) {
+  const sorted = [...scores].sort((a,b) => b.score - a.score);
+  const medals = ['gold','silver','bronze'];
+  const max = sorted[0] ? sorted[0].score : 1;
+  const name = currentName.toLowerCase();
+  if (!sorted.length) {
+    document.getElementById('lb-rows').innerHTML = '<div class="lb-loading">No scores yet — be the first!</div>';
+    return;
+  }
+  document.getElementById('lb-rows').innerHTML = sorted.map((e,i) => `
+    <div class="lb-row${e.name.toLowerCase()===name?' highlight':''}">
+      <div class="lb-rank ${medals[i]||''}">${i+1}</div>
+      <div class="lb-name">${e.name}</div>
+      <div class="lb-bar-wrap"><div class="lb-bar" style="width:${Math.round(e.score/max*100)}%"></div></div>
+      <div class="lb-score">${e.score}<span style="font-size:11px;font-weight:400;color:#888">/100</span></div>
+    </div>`).join('');
+}
+
+async function loadProgress() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) { document.getElementById('restore-msg').textContent = 'Please enter your name first.'; return; }
+  currentName = name;
+  document.getElementById('restore-msg').textContent = 'Looking up your progress...';
+  const scores = await fetchLeaderboard();
+  const entry = scores.find(e => e.name.toLowerCase() === name.toLowerCase());
+  if (entry && entry.seen && entry.seen.length) {
+    checked.clear();
+    entry.seen.forEach(t => checked.add(t));
+    document.querySelectorAll('.movie-item').forEach(el => {
+      if (checked.has(el.dataset.title)) el.classList.add('checked');
+      else el.classList.remove('checked');
+    });
+    updateScore();
+    document.getElementById('restore-msg').textContent = 'Progress restored — ' + checked.size + ' movies loaded from your last visit.';
+  } else if (entry) {
+    document.getElementById('restore-msg').textContent = 'Found your account but no saved selections. Start checking movies!';
+  } else {
+    document.getElementById('restore-msg').textContent = 'No previous progress found. Start checking movies!';
+  }
+}
+
+function getGenres() {
+  const order = ["Drama","Thriller","Crime","Sci-Fi","Action","Adventure","Animation","Fantasy","War","Romance","Comedy","Horror","Biography","Musical","Western"];
+  return order.filter(g => movies.some(m => m.g === g));
+}
+
+function buildList() {
+  const genres = getGenres();
+  const container = document.getElementById('movie-list');
+  genres.forEach(genre => {
+    const sec = document.createElement('div');
+    sec.className = 'genre-section';
+    const hdr = document.createElement('div');
+    hdr.className = 'genre-header';
+    hdr.textContent = genre;
+    sec.appendChild(hdr);
+    movies.filter(m => m.g === genre).forEach(m => {
+      const item = document.createElement('div');
+      item.className = 'movie-item';
+      item.dataset.title = m.t;
+      item.innerHTML = `<div class="checkbox"><div class="checkmark"></div></div>
+        <div class="movie-title">${m.t}${m.s ? '<span class="series-tag">series</span>' : ''}</div>
+        <div class="movie-meta">${m.y}</div>`;
+      item.addEventListener('click', () => toggle(m.t, item));
+      sec.appendChild(item);
+    });
+    container.appendChild(sec);
+  });
+}
+
+function toggle(title, el) {
+  if (checked.has(title)) { checked.delete(title); el.classList.remove('checked'); }
+  else { checked.add(title); el.classList.add('checked'); }
+  updateScore();
+}
+
+function updateScore() {
+  const n = checked.size;
+  document.getElementById('live-score').textContent = n;
+  document.getElementById('live-pct').textContent = Math.round(n / movies.length * 100) + '% of the list';
+  document.getElementById('prog-bar').style.width = Math.round(n / movies.length * 100) + '%';
+  document.getElementById('prog-label').textContent = n + ' of ' + movies.length + ' checked';
+}
+
+function verdict(n) {
+  if (n >= 90) return "Legendary. You basically live in a cinema.";
+  if (n >= 75) return "Cinephile status confirmed.";
+  if (n >= 60) return "Seriously impressive taste and dedication.";
+  if (n >= 45) return "Well above average — you know your films.";
+  if (n >= 30) return "Solid watcher. Plenty of great films still ahead.";
+  if (n >= 15) return "Just getting started — so many classics await!";
+  return "A whole world of great cinema is waiting for you.";
+}
+
+async function submitScore() {
+  const name = document.getElementById('name-input').value.trim() || 'Anonymous';
+  currentName = name;
+  const n = checked.size;
+  const btn = document.getElementById('submit-btn');
+  const msg = document.getElementById('status-msg');
+  btn.disabled = true;
+  msg.textContent = 'Saving your score...';
+
+  try {
+    const res = await fetch(API + '/latest', { headers: { 'X-Master-Key': API_KEY } });
+    const data = await res.json();
+    let scores = (data.record && data.record.scores) ? data.record.scores : [];
+    const idx = scores.findIndex(e => e.name.toLowerCase() === name.toLowerCase());
+    const entry = { name, score: n, seen: Array.from(checked) };
+    if (idx >= 0) scores[idx] = entry;
+    else scores.push(entry);
+
+    await fetch(API, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': API_KEY },
+      body: JSON.stringify({ scores })
+    });
+
+    document.getElementById('result-name').textContent = name + "'s result";
+    document.getElementById('result-score').textContent = n;
+    document.getElementById('result-verdict').textContent = verdict(n);
+    document.getElementById('result-card').style.display = 'block';
+    renderLeaderboard(scores);
+    msg.textContent = 'Score saved!';
+    document.getElementById('result-card').scrollIntoView({behavior:'smooth'});
+  } catch(e) {
+    msg.textContent = 'Could not save score — check your connection and try again.';
+  }
+  btn.disabled = false;
+}
+
+function copyResult() {
+  const name = document.getElementById('name-input').value.trim() || 'I';
+  const n = checked.size;
+  const text = `${name} scored ${n}/100 on the Top 100 Movies quiz! ${verdict(n)}`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy result to share', 2000);
+  });
+}
+
+buildList();
+updateScore();
+</script>
+</body>
+</html>
